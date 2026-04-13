@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이기대 아트파빌리온 — 프로젝트 통합 대시보드</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Serif+Display:ital@0;1&family=Noto+Serif+KR:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0e0e;--surface:#171717;--surface2:#1f1f1f;--border:#2a2a2a;--text:#e8e4dc;--muted:#777;--accent:#c8a96e;--busan:#c8a96e;--artist:#7eb8c9;--meeting:#9eb89a;--admin:#b89eb8;--site:#c97a7a;--contract:#a0b8c8;--urgent:#e07070;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;font-size:13px;}
+.header{padding:24px 32px 16px;border-bottom:1px solid var(--border);}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;}
+.proj-label{font-size:10px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:5px;}
+.proj-title{font-family:'DM Serif Display',serif;font-size:21px;font-weight:400;line-height:1.2;}
+.dday-box{text-align:right;}
+.dday-num{font-family:'DM Serif Display',serif;font-size:40px;color:var(--accent);line-height:1;}
+.dday-sub{font-size:10px;color:var(--muted);margin-top:3px;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:9px 32px;border-bottom:1px solid var(--border);}
+.li{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);}
+.ldot{width:7px;height:7px;border-radius:50%;}
+.tabs{display:flex;border-bottom:1px solid var(--border);padding:0 32px;overflow-x:auto;}
+.tab{padding:10px 15px;font-size:10px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab:hover{color:var(--text);}
+.panel{display:none;padding:20px 32px;max-width:960px;}
+.panel.active{display:block;}
+.sec-hd{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.sec-date{color:var(--accent);}
+.note-box{border-radius:3px;padding:9px 13px;margin-bottom:11px;font-size:11px;line-height:1.6;}
+.note-warn{border:1px solid rgba(200,169,110,.3);color:var(--accent);background:rgba(200,169,110,.06);}
+.note-info{border:1px solid var(--border);color:var(--muted);}
+.note-urgent{border:1px solid rgba(201,122,122,.3);color:var(--urgent);background:rgba(201,122,122,.08);}
+.badge{padding:2px 7px;border-radius:2px;font-size:10px;}
+.badge.ok{background:rgba(158,184,154,.15);color:var(--meeting);}
+.badge.warn{background:rgba(200,169,110,.15);color:var(--accent);}
+.badge.bad{background:rgba(201,122,122,.15);color:var(--urgent);}
+.badge.zoom{background:rgba(126,184,201,.15);color:var(--artist);}
+
+/* TIMELINE */
+.tl-filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:16px;align-items:center;}
+.fl{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-right:4px;}
+.fbtn{padding:3px 10px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'DM Mono',monospace;font-size:10px;cursor:pointer;border-radius:2px;transition:all .15s;}
+.fbtn.on,.fbtn:hover{border-color:var(--accent);color:var(--accent);}
+.fbtn[data-f="busan"].on{border-color:var(--busan);color:var(--busan);}
+.fbtn[data-f="artist"].on{border-color:var(--artist);color:var(--artist);}
+.fbtn[data-f="meeting"].on{border-color:var(--meeting);color:var(--meeting);}
+.fbtn[data-f="admin"].on{border-color:var(--admin);color:var(--admin);}
+.fbtn[data-f="site"].on{border-color:var(--site);color:var(--site);}
+.fbtn[data-f="contract"].on{border-color:var(--contract);color:var(--contract);}
+.tl-group{margin-bottom:24px;}
+.tl-month{font-family:'DM Serif Display',serif;font-size:16px;margin-bottom:11px;padding-bottom:6px;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:10px;}
+.tl-mc{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;}
+.tl-list{padding-left:20px;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:2px;}
+.tl-item{position:relative;padding:11px 13px;background:var(--surface);border:1px solid var(--border);border-radius:3px;cursor:pointer;transition:all .15s;}
+.tl-item:hover{background:var(--surface2);transform:translateX(2px);}
+.tl-item.future{border-style:dashed;}
+.tl-item::before{content:'';position:absolute;left:-26px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--border);}
+.tl-item[data-t="busan"]::before{background:var(--busan);}
+.tl-item[data-t="artist"]::before{background:var(--artist);}
+.tl-item[data-t="meeting"]::before{background:var(--meeting);}
+.tl-item[data-t="admin"]::before{background:var(--admin);}
+.tl-item[data-t="site"]::before{background:var(--site);}
+.tl-item[data-t="contract"]::before{background:var(--contract);}
+.tl-top{display:flex;align-items:center;gap:7px;margin-bottom:4px;flex-wrap:wrap;}
+.tl-date{font-size:10px;color:var(--muted);min-width:48px;}
+.bt{font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:2px 6px;border-radius:2px;}
+.bt.busan{color:var(--busan);background:rgba(200,169,110,.1);}
+.bt.artist{color:var(--artist);background:rgba(126,184,201,.1);}
+.bt.meeting{color:var(--meeting);background:rgba(158,184,154,.1);}
+.bt.admin{color:var(--admin);background:rgba(184,158,184,.1);}
+.bt.site{color:var(--site);background:rgba(201,122,122,.1);}
+.bt.contract{color:var(--contract);background:rgba(160,184,200,.1);}
+.tl-title{font-family:'Noto Serif KR',serif;font-size:13px;}
+.tl-body{font-size:11px;color:var(--muted);line-height:1.6;margin-top:7px;display:none;}
+.tl-body.open{display:block;}
+.tl-docs{margin-top:9px;border-top:1px solid var(--border);padding-top:8px;display:none;}
+.tl-docs.open{display:block;}
+.doc-list{display:flex;flex-direction:column;gap:2px;margin-top:5px;}
+.doc-item{display:flex;align-items:flex-start;gap:8px;font-size:11px;padding:4px 7px;background:var(--surface2);border-radius:2px;}
+.dext{font-size:9px;padding:1px 5px;border-radius:2px;text-transform:uppercase;min-width:30px;text-align:center;margin-top:1px;}
+.dext.pdf{background:rgba(201,122,122,.2);color:var(--site);}
+.dext.docx{background:rgba(126,184,201,.2);color:var(--artist);}
+.dext.pptx{background:rgba(200,169,110,.2);color:var(--accent);}
+.dext.xlsx{background:rgba(158,184,154,.2);color:var(--meeting);}
+.dext.hwp{background:rgba(184,158,184,.2);color:var(--admin);}
+.dname{line-height:1.4;}
+.dpath{font-size:10px;color:#555;margin-top:1px;}
+.docs-lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+.tl-add{display:flex;gap:7px;margin-top:16px;flex-wrap:wrap;}
+.tl-add input,.tl-add select{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'DM Mono',monospace;font-size:12px;padding:7px 10px;border-radius:3px;outline:none;}
+.tl-add .ti{flex:1;min-width:140px;}
+.add-btn{padding:7px 13px;background:var(--accent);border:none;color:#000;font-family:'DM Mono',monospace;font-size:11px;font-weight:500;cursor:pointer;border-radius:3px;}
+
+.artist-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:11px;}
+.ac{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:14px;}
+.ac.urgent{border-color:var(--urgent);}
+.ac-name{font-family:'DM Serif Display',serif;font-size:15px;margin-bottom:3px;}
+.ac-sub{font-size:10px;color:var(--muted);margin-bottom:10px;line-height:1.4;}
+.ac-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);gap:8px;}
+.ac-row:last-child{border-bottom:none;}
+.ac-label{font-size:11px;color:var(--muted);}
+
+.cl-progress{height:3px;background:var(--border);border-radius:2px;margin-bottom:9px;}
+.cl-pb{height:100%;background:var(--accent);border-radius:2px;transition:width .3s;}
+.cl-stats{font-size:11px;color:var(--muted);margin-bottom:16px;}
+.cl-section{margin-bottom:20px;}
+.cl-item{display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);}
+.cl-item:last-child{border-bottom:none;}
+.cl-cb{width:14px;height:14px;min-width:14px;border:1px solid var(--border);border-radius:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:2px;transition:all .15s;}
+.cl-cb.checked{background:var(--accent);border-color:var(--accent);}
+.cl-cb.checked::after{content:'✓';font-size:9px;color:#000;font-weight:700;}
+.cl-text{flex:1;line-height:1.6;}
+.cl-text.done{text-decoration:line-through;color:var(--muted);}
+.cl-urgent{font-size:9px;color:var(--urgent);letter-spacing:1px;margin-left:auto;white-space:nowrap;padding-top:3px;}
+
+.comm-section{margin-bottom:26px;}
+.comm-card{background:var(--surface);border:1px solid var(--border);border-radius:4px;margin-bottom:9px;overflow:hidden;}
+.comm-card-hd{padding:10px 13px;display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--border);gap:10px;flex-wrap:wrap;}
+.comm-to{font-size:11px;font-weight:500;line-height:1.5;}
+.comm-cc{font-size:10px;color:var(--muted);}
+.lang-ko{font-size:9px;padding:2px 6px;border-radius:2px;color:var(--artist);background:rgba(126,184,201,.1);}
+.lang-en{font-size:9px;padding:2px 6px;border-radius:2px;color:var(--accent);background:rgba(200,169,110,.1);}
+.comm-body{padding:13px;font-size:12px;line-height:1.9;white-space:pre-wrap;font-family:'Noto Serif KR',serif;}
+.comm-body.en{font-family:'DM Mono',monospace;font-size:11px;line-height:1.8;}
+.copy-btn{padding:4px 11px;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'DM Mono',monospace;font-size:10px;cursor:pointer;border-radius:2px;white-space:nowrap;transition:all .15s;}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+.copy-btn.copied{border-color:var(--meeting);color:var(--meeting);}
+
+.jury-table{width:100%;border-collapse:collapse;font-size:12px;}
+.jury-table th{text-align:left;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:7px 11px;border-bottom:1px solid var(--border);font-weight:400;}
+.jury-table td{padding:9px 11px;border-bottom:1px solid var(--border);}
+.jury-table tr:last-child td{border-bottom:none;}
+.jury-table tr:hover td{background:var(--surface2);}
+.jt{font-family:'DM Serif Display',serif;font-size:13px;color:var(--muted);}
+.jc{font-family:'Noto Serif KR',serif;}
+.jn{font-size:10px;color:var(--muted);margin-top:2px;}
+
+.oc{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:12px 14px;margin-bottom:7px;}
+.oc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px;flex-wrap:wrap;}
+.oc-title{font-family:'Noto Serif KR',serif;font-size:13px;}
+.oc-date{font-size:10px;color:var(--muted);white-space:nowrap;}
+.oc-path{font-size:10px;color:#555;margin-top:3px;}
+.oc-badge{font-size:9px;padding:2px 6px;border-radius:2px;color:var(--busan);background:rgba(200,169,110,.1);}
+
+.mat-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.mat-sec{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:13px;}
+.mat-title{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.mat-file{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.mat-file:last-child{border-bottom:none;}
+
+.doc-row{display:flex;align-items:flex-start;gap:9px;padding:7px 9px;background:var(--surface);border-radius:3px;border:1px solid var(--border);margin-bottom:3px;}
+.doc-row:hover{background:var(--surface2);}
+
+.role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px;}
+.role-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:12px;}
+.role-title{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+.role-item{font-size:11px;color:var(--muted);padding:3px 0;line-height:1.5;}
+
+@media(max-width:640px){
+  .header,.legend,.tabs,.panel{padding-left:16px;padding-right:16px;}
+  .proj-title{font-size:17px;}.dday-num{font-size:32px;}
+  .mat-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="proj-label">Igidae Art Park Art Pavilion International Invited Commission · 2025–2026</div>
+      <div class="proj-title">이기대예술공원 아트파빌리온 국제지명공모<br>프로젝트 통합 대시보드</div>
+    </div>
+    <div class="dday-box">
+      <div class="dday-num" id="ddayNum">D-?</div>
+      <div class="dday-sub">2026. 04. 27 작품 심사위원회</div>
+    </div>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="li"><div class="ldot" style="background:var(--busan)"></div>부산시 공문</div>
+  <div class="li"><div class="ldot" style="background:var(--meeting)"></div>회의/위원회</div>
+  <div class="li"><div class="ldot" style="background:var(--artist)"></div>작가 소통</div>
+  <div class="li"><div class="ldot" style="background:var(--admin)"></div>보고/행정</div>
+  <div class="li"><div class="ldot" style="background:var(--contract)"></div>계약/예산</div>
+  <div class="li"><div class="ldot" style="background:var(--site)"></div>현장/출장</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('timeline')">전체 타임라인</div>
+  <div class="tab" onclick="showTab('artists')">작가 현황</div>
+  <div class="tab" onclick="showTab('checklist')">심사 준비</div>
+  <div class="tab" onclick="showTab('comms')">커뮤니케이션</div>
+  <div class="tab" onclick="showTab('schedule')">당일 일정</div>
+  <div class="tab" onclick="showTab('roles')">역할분장</div>
+  <div class="tab" onclick="showTab('official')">공문 모음</div>
+  <div class="tab" onclick="showTab('artist-mat')">작가 배포 자료</div>
+  <div class="tab" onclick="showTab('contracts')">계약/예산</div>
+</div>
+
+<!-- TIMELINE -->
+<div class="panel active" id="panel-timeline">
+  <div class="tl-filters">
+    <span class="fl">Filter</span>
+    <button class="fbtn on" data-f="all" onclick="filterTL(this,'all')">전체</button>
+    <button class="fbtn" data-f="busan" onclick="filterTL(this,'busan')">부산시</button>
+    <button class="fbtn" data-f="meeting" onclick="filterTL(this,'meeting')">회의</button>
+    <button class="fbtn" data-f="artist" onclick="filterTL(this,'artist')">작가</button>
+    <button class="fbtn" data-f="admin" onclick="filterTL(this,'admin')">보고</button>
+    <button class="fbtn" data-f="contract" onclick="filterTL(this,'contract')">계약</button>
+    <button class="fbtn" data-f="site" onclick="filterTL(this,'site')">현장</button>
+  </div>
+  <div id="tl-body"></div>
+  <div class="tl-add">
+    <input type="date" id="add-date"/>
+    <select id="add-type">
+      <option value="busan">부산시</option>
+      <option value="meeting">회의</option>
+      <option value="artist">작가</option>
+      <option value="admin">보고</option>
+      <option value="contract">계약</option>
+      <option value="site">현장</option>
+    </select>
+    <input class="ti" type="text" id="add-title" placeholder="새 항목 제목..."/>
+    <input class="ti" type="text" id="add-note" placeholder="메모 (선택)"/>
+    <button class="add-btn" onclick="addEvent()">+ 추가</button>
+  </div>
+</div>
+
+<!-- ARTISTS -->
+<div class="panel" id="panel-artists">
+  <div class="note-box note-urgent">⚠ 김수자 측 참석 방식 미회신 — 즉시 확인 필요<br><span style="font-size:11px;opacity:.8">yunmi@kimsooja.com / CC: jaehochong@gmail.com</span></div>
+  <div class="artist-grid" id="artist-grid"></div>
+</div>
+
+<!-- CHECKLIST -->
+<div class="panel" id="panel-checklist">
+  <div class="cl-progress"><div class="cl-pb" id="cl-bar" style="width:0%"></div></div>
+  <div class="cl-stats" id="cl-stat"></div>
+  <div id="cl-body"></div>
+</div>
+
+<!-- COMMUNICATIONS -->
+<div class="panel" id="panel-comms">
+  <div class="comm-section">
+    <div class="sec-hd"><span>4월 14일 — 부산 출장 회의 계획</span><span class="sec-date">D-13</span></div>
+    <div class="note-box note-warn">📍 이날 D-1 화상 리허설 구체 일정 확정 + 회의장 1차 점검 → SANAA·사라세노 개별 이메일 발송 예정</div>
+    <div class="comm-card">
+      <div class="comm-card-hd"><span class="comm-to">오전 — 시공테크 사전 미팅 (약 1시간)</span><span class="lang-ko">내부</span></div>
+      <div class="comm-body">참석: 시공테크 + 이현정
+주제: 작가계약서·설계사계약서 초안 조항별 쟁점 정리 및 수정안 조율</div>
+    </div>
+    <div class="comm-card">
+      <div class="comm-card-hd"><span class="comm-to">오후 — 부산시·시공테크·협력큐레이터 회의 + 회의장 1차 점검</span><span class="lang-ko">내부</span></div>
+      <div class="comm-body">참석: 부산시 공원여가정책과 / 시공테크 / 협력큐레이터 이현정·심재호
+주요 안건:
+① 심사 준비 현황 점검 (작가 참석 방식, 통역 섭외 현황)
+② D-1 화상 리허설 일정 확정 (SANAA·사라세노)
+③ 회의장 공간·기본 장비 환경 점검 (LED, 마이크, 음향, 인터넷)
+④ 1차수 사업 마무리·점검 관련 논의</div>
+    </div>
+  </div>
+
+  <div class="comm-section">
+    <div class="sec-hd"><span>작가 2차 안내 이메일 — 4월 16일 발송</span><span class="sec-date">D-11</span></div>
+    <div class="comm-card">
+      <div class="comm-card-hd">
+        <div><div class="comm-to">TO: 남윤미 (yunmi@kimsooja.com)</div><div class="comm-cc">CC: jaehochong@gmail.com · youngeun · younghoon · gayoung · hyunjun</div></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span class="lang-ko">한국어</span><button class="copy-btn" onclick="copyText('e-kimsooja',this)">복사</button></div>
+      </div>
+      <div class="comm-body" id="e-kimsooja">안녕하세요, 남윤미 선생님.
+
+이기대예술공원 아트파빌리온 국제지명공모 공모 운영사무국입니다.
+
+심사 일정 및 제출 관련 사항을 아래와 같이 안내드리오니 확인 부탁드립니다.
+
+■ 심사 일정
+일시: 2026년 4월 27일 (월) 13:00~18:30
+장소: 부산시청 1층 대회의실
+
+■ 참석 방식 확인 요청 (긴급)
+현장 참석 또는 화상 참여 여부를 확인해 주시기 바랍니다.
+빠른 회신 부탁드립니다.
+
+■ 작품 제안서 제출
+마감: 2026년 4월 20일 (월) 18:00 (한국 표준시)
+형식: PDF / A4 가로 / 30p 이내 / 도판: PDF / A2 / 4p
+※ 별도 발표자료 제출 불가, 영상은 제안서 내 링크 삽입 형태로만 허용
+
+■ 발표 안내
+- 팀별 40분 (발표 20분 + 질의응답 20분, 통역 시간 포함)
+- 발표 순서는 심사 당일 현장 공개
+
+감사합니다.
+공모 운영사무국 드림
+busanigidaeartpavilion@gmail.com</div>
+    </div>
+
+    <div class="comm-card">
+      <div class="comm-card-hd">
+        <div><div class="comm-to">TO: 김현수 (hyunsoo@sanaa.co.jp)</div><div class="comm-cc">CC: yamamoto@sanaa.co.jp · hyemin@sanaa.co.jp</div></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span class="lang-ko">한국어</span><button class="copy-btn" onclick="copyText('e-sanaa',this)">복사</button></div>
+      </div>
+      <div class="comm-body" id="e-sanaa">안녕하세요, 김현수님.
+
+이기대예술공원 아트파빌리온 국제지명공모 공모 운영사무국입니다.
+
+■ 심사 일정
+일시: 2026년 4월 27일 (월) 13:00~18:30 / 장소: 부산시청 1층 대회의실 / 참여 방식: 화상 (Zoom)
+
+■ 화상 연결 사전 리허설
+심사 전일인 4월 26일(일) 화상 연결 테스트를 진행할 예정입니다.
+구체적인 시간은 별도로 안내드릴 예정이오니 일정 조율 시 참고 부탁드립니다.
+
+■ 작품 제안서 제출
+마감: 2026년 4월 20일 (월) 18:00 (한국 표준시)
+형식: PDF / A4 가로 / 30p 이내 / 도판: PDF / A2 / 4p
+
+감사합니다.
+공모 운영사무국 드림
+busanigidaeartpavilion@gmail.com</div>
+    </div>
+
+    <div class="comm-card">
+      <div class="comm-card-hd">
+        <div><div class="comm-to">TO: Hella Spinelli (hella.spinelli@waiwaidesign.com)</div><div class="comm-cc">CC: info.dxb · wael.awar · takeshi.harikai @waiwaidesign.com</div></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span class="lang-en">영어</span><button class="copy-btn" onclick="copyText('e-wael',this)">복사</button></div>
+      </div>
+      <div class="comm-body en" id="e-wael">Dear Hella,
+
+■ Jury Schedule
+Date & Time: Monday, April 27, 2026, 13:00–18:30 (KST)
+Venue: Grand Conference Room, 1F, Busan City Hall
+Participation: In-person attendance
+
+■ Visa Status — Confirmation Requested
+Could you kindly provide an update on Mr. Wael Al Awar's visa application status?
+
+■ Proposal Submission
+Deadline: Monday, April 20, 2026, 18:00 (KST)
+Format: PDF / A4 landscape / Max. 30 pages / Drawings: PDF / A2 / 4 pages
+※ No additional presentation materials. Videos must be embedded as links within the proposal.
+
+■ Presentation: 40 minutes per team (20 min + 20 min Q&A, interpretation included)
+
+Best regards,
+Igidae Art Park Art Pavilion / International Invited Commission Secretariat
+busanigidaeartpavilion@gmail.com</div>
+    </div>
+
+    <div class="comm-card">
+      <div class="comm-card-hd">
+        <div><div class="comm-to">TO: Lars Behrendt (lars@t-saraceno.org)</div><div class="comm-cc">CC: ilka@t-saraceno.org · anna-sophie@t-saraceno.org</div></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span class="lang-en">영어</span><button class="copy-btn" onclick="copyText('e-saraceno',this)">복사</button></div>
+      </div>
+      <div class="comm-body en" id="e-saraceno">Dear Lars,
+
+■ Jury Schedule
+Date & Time: Monday, April 27, 2026, 13:00–18:30 (KST)
+Venue: Grand Conference Room, 1F, Busan City Hall
+Participation: Video conference (Zoom)
+
+■ Video Connection Rehearsal
+We will conduct a connection test on Sunday, April 26, 2026.
+The specific time will be confirmed and communicated shortly.
+
+■ Proposal Submission
+Deadline: Monday, April 20, 2026, 18:00 (KST)
+Format: PDF / A4 landscape / Max. 30 pages / Drawings: PDF / A2 / 4 pages
+
+■ Presentation: 40 minutes per team (20 min + 20 min Q&A, interpretation included)
+
+Best regards,
+Igidae Art Park Art Pavilion / International Invited Commission Secretariat
+busanigidaeartpavilion@gmail.com</div>
+    </div>
+  </div>
+
+  <div class="comm-section">
+    <div class="sec-hd"><span>작가 3차 안내 이메일 — 4월 22일 발송</span><span class="sec-date">D-5</span></div>
+    <div class="note-box note-info">현장 참석자: 장소·도착시간(30분 전)·신분증 안내 / 화상 참석자: Zoom 링크·접속시간(15분 전) 안내</div>
+    <div class="comm-card">
+      <div class="comm-card-hd">
+        <div><div class="comm-to">현장 참석자 — 김수자 (확인 후)</div></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span class="lang-ko">한국어</span><button class="copy-btn" onclick="copyText('e3-onsite',this)">복사</button></div>
+      </div>
+      <div class="comm-body" id="e3-onsite">안녕하세요.
+
+4월 27일(월) 작품 심사위원회 발표와 관련하여 세부 안내드립니다.
+
+■ 발표 일시: [발표 시작 시간] (심사 당일 순서 배정에 따라 확정)
+■ 장소: 부산시청 1층 대회의실
+■ 도착: 발표 시작 30분 전 도착 요청
+■ 지참서류: 신분증 (본인 확인용)
+■ 배석: 발표자 외 최대 2인 (통역사 포함 시 총 3인)
+
+당일 안내 담당자가 입구에서 영접 후 대기실로 안내드릴 예정입니다.
+
+감사합니다.
+공모 운영사무국 드림
+busanigidaeartpavilion@gmail.com</div>
+    </div>
+    <div class="comm-card">
+      <div class="comm-card-hd">
+        <div><div class="comm-to">화상 참석자 — SANAA 김현수 / Saraceno Lars</div></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span class="lang-ko">한국어/영어</span><button class="copy-btn" onclick="copyText('e3-online',this)">복사</button></div>
+      </div>
+      <div class="comm-body" id="e3-online">안녕하세요.
+
+4월 27일(월) 화상 발표와 관련하여 세부 안내드립니다.
+
+■ 발표 일시: [발표 시작 시간]
+■ 화상 플랫폼: Zoom
+■ 접속 링크: [링크]
+■ 접속: 발표 시작 15분 전 접속 요청
+■ 배석: 발표자 외 최대 2인 (통역사 포함 시 총 3인)
+
+접속 후 대기하시면 담당자가 입장 안내 드리겠습니다.
+
+감사합니다.
+공모 운영사무국 드림
+busanigidaeartpavilion@gmail.com</div>
+    </div>
+  </div>
+
+  <div class="comm-section">
+    <div class="sec-hd"><span>심사위원 사전 안내 이메일 — 4월 22일 발송</span><span class="sec-date">D-5</span></div>
+    <div class="note-box note-info">※ 기피·회피 신청서 및 보안 관련 서식은 부산시에서 이미 발송 완료<br>※ 이 이메일: 개최 안내문 + 개인정보동의서·녹음동의서·참석자명부·결정서·채점표 첨부</div>
+    <div class="comm-card">
+      <div class="comm-card-hd">
+        <div><div class="comm-to">TO: 심사위원 7인 (개별 발송)</div><div class="comm-cc">미술2 · 건축2 · 디자인2 · 조경1 — 4/20 명단 수령 후 발송</div></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span class="lang-ko">한국어</span><button class="copy-btn" onclick="copyText('e-jury',this)">복사</button></div>
+      </div>
+      <div class="comm-body" id="e-jury">안녕하세요, [위원님 성함] 위원님.
+
+이기대예술공원 아트파빌리온 국제지명공모 공모 운영사무국입니다.
+
+바쁘신 가운데 작품 심사위원회 참석을 수락해 주셔서 깊이 감사드립니다.
+
+■ 심사 일정
+일시: 2026년 4월 27일 (월) 13:00~18:30
+장소: 부산시청 1층 대회의실
+도착: 12:00~12:50 등록 및 안내
+
+■ 첨부 서식 안내
+이의가 있으신 경우 이메일로 회신해 주시고,
+이의가 없으신 경우 심사 당일 현장에서 서명 진행됩니다.
+  ① 개인정보 제공 동의서
+  ② 녹음 및 활용 동의서
+  ③ 참석자 명부 (사전 확인용)
+  ④ 결정서 (양식 사전 확인용)
+  ⑤ 채점표 (양식 사전 확인용)
+
+※ 통장사본 및 신분증 사본은 이메일 회신으로 제출 부탁드립니다.
+※ 심사위원 사례비: 1인당 600,000원 (교통비·실비 포함 정액)
+
+감사합니다.
+공모 운영사무국 드림
+busanigidaeartpavilion@gmail.com
+[담당자 직통 연락처]</div>
+    </div>
+  </div>
+
+  <div class="comm-section">
+    <div class="sec-hd"><span>심사위원 리마인드</span><span class="sec-date">4/24 + 4/27</span></div>
+    <div class="comm-card">
+      <div class="comm-card-hd"><span class="comm-to">4월 24일 (D-3) 문자</span><button class="copy-btn" onclick="copyText('sms-1',this)">복사</button></div>
+      <div class="comm-body" id="sms-1">[이기대 아트파빌리온]
+안녕하세요, [위원님 성함] 위원님.
+공모 운영사무국입니다.
+
+오는 4월 27일(월) 오후 1시,
+부산시청 1층 대회의실에서
+작품 심사위원회가 개최됩니다.
+
+참석 부탁드리며, 문의사항은 아래로 연락 주세요.
+[담당자 이름] [연락처]</div>
+    </div>
+    <div class="comm-card">
+      <div class="comm-card-hd"><span class="comm-to">4월 27일 당일 오전 — 전화 스크립트</span><button class="copy-btn" onclick="copyText('sms-2',this)">복사</button></div>
+      <div class="comm-body" id="sms-2">안녕하세요, 위원님. 이기대 아트파빌리온 공모 운영사무국입니다.
+오늘 오후 1시 부산시청 1층 대회의실에서 작품 심사위원회가 개최됩니다.
+참석 확인 차 연락드렸으며, 12시부터 등록 안내 예정입니다.
+감사합니다. 잠시 후 뵙겠습니다.</div>
+    </div>
+  </div>
+
+  <div class="comm-section">
+    <div class="sec-hd"><span>D-1 화상 리허설 안내 — 4월 26일</span><span class="sec-date">일정 TBD</span></div>
+    <div class="note-box note-warn">⏳ 리허설 시간은 4/14 부산 출장 회의에서 확정 → [TBD] 채워서 발송</div>
+    <div class="comm-card">
+      <div class="comm-card-hd">
+        <div><div class="comm-to">TO: 김현수 (hyunsoo@sanaa.co.jp) — SANAA</div><div class="comm-cc">CC: yamamoto@sanaa.co.jp</div></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span class="lang-ko">한국어</span><button class="copy-btn" onclick="copyText('r-sanaa',this)">복사</button></div>
+      </div>
+      <div class="comm-body" id="r-sanaa">안녕하세요, 김현수님.
+
+내일 심사 화상 발표를 위한 사전 연결 테스트를 아래와 같이 진행하고자 합니다.
+
+■ 리허설 일정
+일시: 2026년 4월 26일 (일) [시간 TBD]
+방식: Zoom / 링크: [추후 별도 안내]
+
+연결 테스트 시 음성, 화면 공유, 인터넷 연결 상태를 함께 확인할 예정입니다.
+일정 확인 후 회신 부탁드립니다.
+
+감사합니다.
+공모 운영사무국 드림</div>
+    </div>
+    <div class="comm-card">
+      <div class="comm-card-hd">
+        <div><div class="comm-to">TO: Lars Behrendt (lars@t-saraceno.org) — Saraceno</div><div class="comm-cc">CC: anna-sophie@t-saraceno.org</div></div>
+        <div style="display:flex;gap:7px;align-items:center;"><span class="lang-en">영어</span><button class="copy-btn" onclick="copyText('r-saraceno',this)">복사</button></div>
+      </div>
+      <div class="comm-body en" id="r-saraceno">Dear Lars,
+
+Please find below the details for tomorrow's video connection rehearsal.
+
+■ Rehearsal Schedule
+Date: Sunday, April 26, 2026 / Time: [TBD]
+Platform: Zoom / Link: [To be shared separately]
+
+We will check audio, screen sharing, and internet connection.
+Please confirm your availability by return email.
+
+Best regards,
+Igidae Art Park Art Pavilion / International Invited Commission Secretariat</div>
+    </div>
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div class="panel" id="panel-schedule">
+  <div class="note-box note-info" style="margin-bottom:16px;">
+    ※ 발표 순서는 심사 당일 현장 공개 — 아래는 세부운영계획 기준 예상 순서<br>
+    ※ 심사위원: 12:00~12:50 등록 / 발표자: 13:30~14:00 등록·대기
+  </div>
+  <table class="jury-table">
+    <thead><tr><th style="width:110px">시간</th><th>내용</th><th style="width:100px">비고</th></tr></thead>
+    <tbody>
+      <tr><td class="jt">00:00~12:00</td><td><div class="jc">현장 세팅 및 최종 점검</div></td><td><div class="badge warn">용역사</div></td></tr>
+      <tr><td class="jt">12:00~12:50</td><td><div class="jc">심사위원 등록 및 안내</div></td><td><div class="badge warn">운영요원 A</div></td></tr>
+      <tr><td class="jt">13:00~13:50</td><td><div class="jc">사업 안내 및 경과 보고</div><div class="jn">위원장 선출 포함</div></td><td><div class="badge ok">50분</div></td></tr>
+      <tr><td class="jt">13:50~14:00</td><td><div class="jc">휴식 및 발표 준비 1</div></td><td><div class="badge warn">10분</div></td></tr>
+      <tr><td class="jt">14:00~14:40</td><td><div class="jc">1순위 — 김수자 발표 및 질의응답</div><div class="jn">현장 (미확인) · 통역 여부 미확인</div></td><td><div class="badge bad">현장</div></td></tr>
+      <tr><td class="jt">14:40~14:55</td><td><div class="jc">휴식 및 발표 준비 2</div></td><td><div class="badge warn">15분</div></td></tr>
+      <tr><td class="jt">14:55~15:35</td><td><div class="jc">2순위 — 와엘 알 아와르 발표 및 질의응답</div><div class="jn">현장 (비자 변수) · 통역 필요</div></td><td><div class="badge bad">현장</div></td></tr>
+      <tr><td class="jt">15:35~15:50</td><td><div class="jc">휴식 및 발표 준비 3</div></td><td><div class="badge warn">15분</div></td></tr>
+      <tr><td class="jt">15:50~16:30</td><td><div class="jc">3순위 — 토마스 사라세노 발표 및 질의응답</div><div class="jn">화상 · 통역 필요 · D-1 리허설 필수</div></td><td><div class="badge zoom">화상</div></td></tr>
+      <tr><td class="jt">16:30~16:45</td><td><div class="jc">휴식 및 발표 준비 4</div></td><td><div class="badge warn">15분</div></td></tr>
+      <tr><td class="jt">16:45~17:25</td><td><div class="jc">4순위 — SANAA 발표 및 질의응답</div><div class="jn">화상 · 통역 필요 · D-1 리허설 필수</div></td><td><div class="badge zoom">화상</div></td></tr>
+      <tr><td class="jt">17:25~17:40</td><td><div class="jc">휴식 및 종합토론 준비</div></td><td><div class="badge warn">15분</div></td></tr>
+      <tr><td class="jt">17:40~18:30</td><td><div class="jc">종합토론 / 채점 / 집계 / 의결</div><div class="jn">개별 채점 → 합산 → 결과 발표 → 결정서 서명</div></td><td><div class="badge ok">50분</div></td></tr>
+      <tr><td class="jt">18:30~</td><td><div class="jc">폐회 및 심사장 정리·철수</div></td><td><div class="badge warn">용역사</div></td></tr>
+    </tbody>
+  </table>
+  <div style="margin-top:16px;font-size:11px;color:var(--muted);line-height:1.8;">
+    ※ 심사위원 사례비: 1인당 600,000원 (교통비·실비 포함 정액) — 5월 초 지급<br>
+    ※ 결과 공개: 계약 체결 이후 / 총평 공개 / 개별 점수 비공개<br>
+    ※ 4월 29일: 심사위원회 결과보고서 용역사 제출
+  </div>
+</div>
+
+<!-- ROLES -->
+<div class="panel" id="panel-roles">
+  <div class="sec-hd"><span>당일 역할 분장 — 4/27 심사 당일</span><span class="sec-date">세부운영계획 2026.04.13 기준</span></div>
+  <div class="role-grid">
+    <div class="role-card">
+      <div class="role-title">사회자</div>
+      <div class="role-item">• 사업 안내 및 경과보고 진행</div>
+      <div class="role-item">• 심사 집계 교차 점검</div>
+    </div>
+    <div class="role-card">
+      <div class="role-title">운영요원 A</div>
+      <div class="role-item">• 심사위원 안내 및 등록</div>
+      <div class="role-item">• 타임키퍼 및 발표시간 안내</div>
+      <div class="role-item">• 채점표 회수 및 집계</div>
+    </div>
+    <div class="role-card">
+      <div class="role-title">운영요원 B</div>
+      <div class="role-item">• 발표자 안내 및 등록</div>
+      <div class="role-item">• 대기실 운영 및 심사장 출입 관리</div>
+    </div>
+    <div class="role-card">
+      <div class="role-title">운영요원 C</div>
+      <div class="role-item">• 장비 점검 및 운영</div>
+      <div class="role-item">• LED·마이크·음향·화상 관리</div>
+    </div>
+    <div class="role-card">
+      <div class="role-title">운영요원 D</div>
+      <div class="role-item">• 회의록 작성 및 녹음</div>
+      <div class="role-item">• 운영 준비물 점검 및 운영</div>
+    </div>
+  </div>
+
+  <div class="sec-hd" style="margin-top:24px;"><span>당일 준비물</span></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    <div class="role-card">
+      <div class="role-title">장비</div>
+      <div class="role-item">• 테이블용 마이크 7개 (심사위원)</div>
+      <div class="role-item">• 스탠딩 마이크 3개 (발표자·통역·사회자)</div>
+      <div class="role-item">• LED 스크린 1식</div>
+      <div class="role-item">• 음향 장비 1식</div>
+      <div class="role-item">• 발표 노트북 + 백업 노트북</div>
+      <div class="role-item">• 화상 카메라 1식</div>
+      <div class="role-item">• 유선 LAN 1식</div>
+      <div class="role-item">• 타임키핑 타이머 2개</div>
+    </div>
+    <div class="role-card">
+      <div class="role-title">운영 준비물</div>
+      <div class="role-item">• 필기구 10식</div>
+      <div class="role-item">• 명패·문패 1식</div>
+      <div class="role-item">• 음료 및 다과 20인분</div>
+      <div class="role-item">• 레이저 포인터 10개</div>
+      <div class="role-item">• 심사 및 의결자료 일체 (인쇄본)</div>
+      <div class="role-item">• 현장 징구 자료 일체</div>
+    </div>
+  </div>
+</div>
+
+<!-- OFFICIAL DOCS -->
+<div class="panel" id="panel-official">
+  <div id="official-body"></div>
+</div>
+
+<!-- ARTIST MATERIALS -->
+<div class="panel" id="panel-artist-mat">
+  <div class="mat-grid" id="mat-body"></div>
+</div>
+
+<!-- CONTRACTS -->
+<div class="panel" id="panel-contracts">
+  <div id="contract-body"></div>
+</div>
+
+<script>
+const BASE='4. 추진자료/';
+const TL={busan:'부산시',meeting:'회의',artist:'작가',admin:'보고',contract:'계약',site:'현장'};
+let curFilter='all';
+
+let events=JSON.parse(localStorage.getItem('ig_v3_ev')||'null')||[
+  // 2025
+  {id:1,date:'2025-10-22',type:'admin',title:'과업내용서·협상서식 부산시 작성',note:'용역 계약 전 부산시 과업내용서·협상서식 초안 작성.',docs:[{name:'(251022)협상서식(아티파빌리온)_부산시_00.pdf',ext:'pdf',path:'3. 과업내용서'}]},
+  {id:2,date:'2025-11-08',type:'contract',title:'시공테크↔에이치존 계약 체결',note:'이기대예술공원 아트파빌리온 설치 운영 대행 용역 계약.',docs:[{name:'[시공테크] 계약체결 요청안내 (에이치존-이기대예술공원).pdf',ext:'pdf',path:'시공테크&에이치존계약/0. 최종계약'}]},
+  {id:3,date:'2025-11-11',type:'site',title:'착수보고 — 이기대예술공원 현장 답사',note:'공식 착수보고. 1차년도 사업계획안 부산시 보고.',docs:[{name:'[시공테크]이기대 아트파빌리온_착수보고_20251111_최종.pdf',ext:'pdf',path:'8. 사업운영/20251111 착수보고'}]},
+  {id:4,date:'2025-11-24',type:'site',title:'2·3차 현장보고서 작성',note:'현장 분석 보고서 작성.',docs:[{name:'251124이기대 예술공원 아트 파빌리온_현장보고서.docx',ext:'docx',path:'2. 기본계획 및 현장 분석'},{name:'251128이기대 예술공원 아트 파빌리온_2차현장보고서.docx',ext:'docx',path:'2. 기본계획 및 현장 분석'}]},
+  {id:5,date:'2025-12-05',type:'admin',title:'작가추천위원회 개최',note:'추천위원 3인 참여. 작가 추천 서식 수령.',docs:[{name:'251203이기대 예술공원 아트 파빌리온_작가추천위원회.docx',ext:'docx',path:'2. 기본계획 및 현장 분석'}]},
+  {id:6,date:'2025-12-17',type:'meeting',title:'정기회의 — 일정·대상지·철거 협의',note:'부산시 공원여가정책과, 시공테크, 협력큐레이터 심재호 참석. 국방부 대상지 협의, 시설물 철거 주체 확정.',docs:[{name:'[시공테크]이기대 예술공원 아트 파빌리온_12월17일 회의록.docx',ext:'docx',path:'8. 사업운영/20251217 정기회의'}]},
+  {id:7,date:'2025-12-29',type:'contract',title:'1차 선금 기성청구',docs:[{name:'기성청구서_1차_이기대예술공원 아트파빌리온 에이치존_251229.pdf',ext:'pdf',path:'시공테크&에이치존계약/1. 1차 선금'}]},
+  // 2026 ~ 심사 전
+  {id:8,date:'2026-01-08',type:'meeting',title:'정기회의 — 국방부 대상지 제외 결정',note:'국방부 부지 제외, 의사타진 방식 확정.',docs:[{name:'[시공테크]이기대 예술공원 아트 파빌리온_1월8일 회의록.docx',ext:'docx',path:'8. 사업운영/20260108 정기회의'}]},
+  {id:9,date:'2026-01-13',type:'admin',title:'공모패키지 부산시 발표',docs:[{name:'[시공테크]이기대 아트파빌리온_공모위원회발표자료.pptx',ext:'pptx',path:'8. 사업운영/20260113 공모패키지발표'}]},
+  {id:10,date:'2026-01-16',type:'artist',title:'의사타진 시작 — 11인 작가 연락',note:'추천위원회 추천 작가 11인 참여의향 타진.',docs:[]},
+  {id:11,date:'2026-01-20',type:'meeting',title:'제1차 운영위원회 — 부시장 참석',note:'성희엽 미래혁신부시장 외. 대상지 조정, 국제지명공모 세부사항 검토.',docs:[{name:'[시공테크]이기대 예술공원 아트 파빌리온_1월20일 위원회 회의록.docx',ext:'docx',path:'8. 사업운영/20260120 제1차 운영위원회'},{name:'[시나리오]운영위원회 시나리오_최종.pdf',ext:'pdf',path:'8. 사업운영/20260120 제1차 운영위원회'}]},
+  {id:12,date:'2026-01-23',type:'busan',title:'의사타진 결과보고 부산시 제출',note:'11명 → 참여의향 7명. 공문 제출.',docs:[{name:'[공문_시공테크]이기대예술공원 아트파빌리온 후보작가 의사타진보고 제출의 건.pdf',ext:'pdf',path:'8. 사업운영/공문 모음'}]},
+  {id:13,date:'2026-01-30',type:'meeting',title:'작가선정위원회 — 4인 선정',note:'최종 4인: 김수자, BIG, SANAA, 와엘. 차순위: 사라세노.',docs:[{name:'[시공테크]이기대예술공원 아트파빌리온 작가선정위원회보고.docx',ext:'docx',path:'8. 사업운영/20260130 작가선정위원회'},{name:'[결과보고]이기대 예술공원 아트 파빌리온_작가선정위원회.pdf',ext:'pdf',path:'8. 사업운영/20260130 작가선정위원회/결과보고서'}]},
+  {id:14,date:'2026-02-13',type:'busan',title:'설계변경 요청 부산시 제출',docs:[{name:'[시공테크] 공문_이기대예술공원 아트파빌리온 설계변경 요청의 건_20260225.pdf',ext:'pdf',path:'8. 사업운영/20260213 계약변경'}]},
+  {id:15,date:'2026-02-19',type:'busan',title:'참여작가 확정 보고 부산시 제출',note:'최종 4인 확정. BIG 불참 → 사라세노 대체.',docs:[{name:'[시공테크]이기대예술공원 아트파빌리온 공모 참여작가 확정 보고.docx',ext:'docx',path:'8. 사업운영/20260219 공모 참여작가 확정 보고'}]},
+  {id:16,date:'2026-02-20',type:'artist',title:'공모 공식 런칭 — 작가 자료 배포',note:'웹사이트 오픈. 공모지침서·서식·현황도면 배포.',docs:[{name:'1. 공모지침서.pdf',ext:'pdf',path:'작가 배포 자료/국문'}]},
+  {id:17,date:'2026-02-23',type:'contract',title:'2차 기성금 청구',docs:[{name:'기성청구서_2차_이기대예술공원 아트파빌리온 에이치존_260223.pdf',ext:'pdf',path:'시공테크&에이치존계약/2. 2차 기성금'}]},
+  {id:18,date:'2026-03-06',type:'meeting',title:'정기회의 — 4/27 심사 일정 확정',docs:[{name:'[시공테크]이기대 예술공원 아트 파빌리온_3월10일 회의록.docx',ext:'docx',path:'8. 사업운영/20260306 정기회의'}]},
+  {id:19,date:'2026-03-16',type:'artist',title:'참여작가 BF 보행로 질의 접수',docs:[{name:'이기대 아트파빌리온 설치 운영 대행 용역_작가 질의사항.docx',ext:'docx',path:'8. 사업운영/20260318 작가질의'}]},
+  {id:20,date:'2026-03-20',type:'busan',title:'Q&A 1차 통합 회신 배포',docs:[{name:'7. 질의 응답 (03.20).pdf',ext:'pdf',path:'작가 배포 자료/국문'}]},
+  {id:21,date:'2026-03-27',type:'busan',title:'BF 보행약자 배려길 도면 일괄 공유',docs:[{name:'8. 이기대공원 보행약자 배려길 조성사업(2단계) - 도면.pdf',ext:'pdf',path:'작가 배포 자료/국문'}]},
+  {id:22,date:'2026-03-30',type:'meeting',title:'제2차 운영위원회 — BIG→사라세노 교체',note:'심사위원 구성 확정: 미술2·건축2·디자인2·조경1.',docs:[{name:'[회의록]이기대 아트파빌리온_운영위원회(제2차).docx',ext:'docx',path:'8. 사업운영/20260330 제2차 운영위원회'}]},
+  {id:23,date:'2026-04-01',type:'meeting',title:'정기회의 — BF 보행로 사이트 범위 확정',note:'화상회의. 보행로 최대 30m 남측 이동 가능.',docs:[{name:'보행약자배려길 질의응답 관련 회의록_20260401.docx',ext:'docx',path:'8. 사업운영/20260401 정기회의_BF문의사상관련'}]},
+  {id:24,date:'2026-04-03',type:'busan',title:'Q&A 2차 회신 배포 — 질의 종료',docs:[]},
+  {id:25,date:'2026-04-07',type:'admin',title:'작가·설계사 계약서 검토 완료',docs:[{name:'260407 부산 아트파빌리온 작가계약서 (수정안).docx',ext:'docx',path:'계약 및 집행문서 (시공테크 전달용)/7. 선정작가 (초안)'}]},
+  // 심사 준비
+  {id:26,date:'2026-04-14',type:'site',title:'[예정] 부산 출장 — 계약 미팅 + 심사 준비 + 회의장 1차 점검',note:'오전: 시공테크 계약서 협의(1시간). 오후: 부산시·시공테크·협력큐레이터 심사 준비 + 회의장 점검 + 1차수 마무리. D-1 리허설 일정 확정.',docs:[]},
+  {id:27,date:'2026-04-16',type:'artist',title:'[예정] 작가 2차 안내 이메일',note:'4명 개별. 화상 리허설 안내·제안서 기한(4/20) 포함.',docs:[]},
+  {id:28,date:'2026-04-20',type:'busan',title:'[예정] 심사위원 명단 수령 + 제안서 마감',note:'7인 명단+연락처 수령. 제안서 마감 18:00 KST.',docs:[]},
+  {id:29,date:'2026-04-22',type:'admin',title:'[예정] 심사위원 사전 안내 + 작가 3차 안내',note:'심사위원: 개최 안내문+서식 5종 발송. 작가: 발표장소·시간·Zoom링크 안내.',docs:[]},
+  {id:30,date:'2026-04-24',type:'admin',title:'[예정] 인쇄 + 심사위원 리마인드 문자',docs:[]},
+  {id:31,date:'2026-04-26',type:'site',title:'[예정] D-1 리허설 — 화상 연결 테스트',note:'SANAA·사라세노 화상 리허설 필수. 회의장 장비 전체 점검.',docs:[]},
+  {id:32,date:'2026-04-27',type:'meeting',title:'[예정] 작품 심사위원회 — 심사 당일',note:'13:00~18:30. 부산시청 1층 대회의실. 발표순서(예상): 김수자→와엘→사라세노→SANAA.',docs:[{name:'작품선정위원회_운영준비계획_v4.docx',ext:'docx',path:'8. 사업운영/20260427 작품심사위원회/현정'}]},
+  // 심사 후
+  {id:33,date:'2026-04-29',type:'busan',title:'[예정] 심사위원회 결과보고서 제출',note:'용역사 → 부산시 제출.',docs:[{name:'[시공테크]이기대 예술공원 아트 파빌리온_1차수 결과보고서.pptx',ext:'pptx',path:'8. 사업운영/20260503 1차수 준공(결과보고)'}]},
+  {id:34,date:'2026-04-30',type:'busan',title:'[예정] 심사 결과 발표',note:'당선작 선정 및 공개. 우선협상대상자 지정.',docs:[]},
+  {id:35,date:'2026-05-06',type:'busan',title:'[예정] 결과 승인 및 후속조치 시행 지시',note:'부산시 시행 지시. 우선협상대상자 당선 결과 개별 안내 및 협상 착수.',docs:[]},
+  {id:36,date:'2026-05-10',type:'admin',title:'[예정] 심사위원 사례비 지급',note:'1인당 600,000원 (교통비·실비 포함 정액). 5월 초 지급.',docs:[]},
+  {id:37,date:'2026-05-20',type:'artist',title:'[예정] 참여작가 결과 개별 이메일 안내',note:'미당선 작가: 계약 체결 이후 개별 이메일 안내.',docs:[]},
+  {id:38,date:'2026-05-15',type:'contract',title:'[예정] 당선작가 계약 체결',note:'협상 착수 후 2주 이내 계약 체결.',docs:[]},
+  // 이후 사업 (착수보고 타임라인)
+  {id:39,date:'2026-05-01',type:'admin',title:'[예정] 구조기술사·시공사 선정',note:'실시설계 착수. 기본설계 완료 이후.',docs:[]},
+  {id:40,date:'2026-05-15',type:'admin',title:'[예정] 관계법령 검토 및 인허가 준비',docs:[]},
+  {id:41,date:'2026-06-01',type:'admin',title:'[예정] 작품 설치계획안',note:'시공사와 함께 작품 설치계획 수립.',docs:[]},
+  {id:42,date:'2026-07-01',type:'admin',title:'[예정] 실시설계 및 기술검토',note:'관계법령 인허가·심의 절차 진행.',docs:[]},
+  {id:43,date:'2026-08-01',type:'admin',title:'[예정] 시안제작 — 샌드로잉',note:'현장갈리자 지정. 시안제작 시작.',docs:[]},
+  {id:44,date:'2026-09-01',type:'admin',title:'[예정] 작품제작·설치 시작',note:'안전관리교육·사무국 운영 병행.',docs:[]},
+  {id:45,date:'2026-11-01',type:'admin',title:'[예정] 개장식 홍보',note:'전과정 아카이빙·메이킹필름·홍보콘텐츠 배포.',docs:[]},
+  {id:46,date:'2026-12-01',type:'admin',title:'[예정] 시범운영·보완 및 준공검사',note:'작품 설치 완료 후 시범운영.',docs:[]},
+  {id:47,date:'2026-12-15',type:'meeting',title:'[예정] 개장식',note:'전체 사업 개장.',docs:[]},
+  {id:48,date:'2026-12-31',type:'admin',title:'[예정] 최종결과보고',docs:[{name:'이기대 예술공원 아트 파빌리온_결과보고서.docx',ext:'docx',path:'9. 결과보고서 (마스터파일)'}]},
+];
+
+const artists=[
+  {name:'김수자',en:'Kimsooja',method:'미확인',visa:'해당없음',interp:'미확인',contact:'yunmi@kimsooja.com',order:'1순위 (예상)',urgent:true},
+  {name:'와엘 알 아와르',en:'Wael Al Awar',method:'현장 참석',visa:'비자 변수',interp:'필요',contact:'hella.spinelli@waiwaidesign.com',order:'2순위 (예상)',urgent:false},
+  {name:'토마스 사라세노',en:'Tomás Saraceno',method:'화상 참여',visa:'해당없음',interp:'필요',contact:'lars@t-saraceno.org',order:'3순위 (예상)',urgent:false},
+  {name:'SANAA',en:'Kazuyo Sejima + Ryue Nishizawa',method:'화상 참여',visa:'해당없음',interp:'필요',contact:'hyunsoo@sanaa.co.jp',order:'4순위 (예상)',urgent:false},
+];
+
+const checklist=[
+  {section:'지금 당장 (4/10~13)',date:'D-17~14',items:[
+    {id:'c1',text:'김수자 측 참석 방식 확인 (yunmi@kimsooja.com)',urgent:true},
+    {id:'c2',text:'Wael 비자 최신 상태 Hella에게 확인',urgent:false},
+    {id:'c3',text:'통역사 3명 섭외 (한↔영)',urgent:true},
+    {id:'c4',text:'제안서 번역 업체 사전 섭외',urgent:false},
+    {id:'c5',text:'개인정보 제공 동의서 → 4/13 제출',urgent:false},
+    {id:'c6',text:'기피·회피 신청서 → 4/13 제출',urgent:false},
+    {id:'c7',text:'녹음 및 활용 동의서 → 4/13 제출',urgent:false},
+    {id:'c8',text:'보안 및 윤리 서약서 → 4/13 제출',urgent:false},
+    {id:'c9',text:'참석자 명부 → 4/13 제출',urgent:false},
+    {id:'c10',text:'결정서·채점표·발표자 출석 확인서 → 4/13 제출',urgent:false},
+    {id:'c11',text:'세부운영계획안 최종본 → 4/13 제출',urgent:false},
+    {id:'c12',text:'심사 진행 시나리오 초안 → 4/13 제출',urgent:false},
+  ]},
+  {section:'4월 14일 — 부산 출장',date:'D-13',items:[
+    {id:'c13',text:'시공테크 계약서 초안 협의 (오전 1시간)',urgent:false},
+    {id:'c14',text:'회의장 1차 점검 (장비·공간·기본 동선)',urgent:false},
+    {id:'c15',text:'심사 준비 + 1차수 마무리 점검 회의',urgent:false},
+    {id:'c16',text:'D-1 화상 리허설 일정 확정',urgent:true},
+  ]},
+  {section:'4월 16일',date:'D-11',items:[{id:'c17',text:'작가 2차 안내 이메일 발송 (4명 개별)',urgent:false}]},
+  {section:'4월 20일 — 핵심',date:'D-7',items:[
+    {id:'c18',text:'심사위원 7인 명단+연락처 부산시로부터 수령',urgent:true},
+    {id:'c19',text:'작가 제안서 수령 마감 확인 (18:00 KST)',urgent:false},
+    {id:'c20',text:'번역 착수',urgent:false},
+  ]},
+  {section:'4월 22일',date:'D-5',items:[
+    {id:'c21',text:'심사위원 사전 이메일 배포 (개최 안내문+서식 5종)',urgent:false},
+    {id:'c22',text:'작가 3차 안내 (현장: 도착시간·신분증 / 화상: Zoom링크·접속시간)',urgent:false},
+    {id:'c23',text:'제안서 번역 완료 (4/23)',urgent:false},
+    {id:'c24',text:'시나리오·참석자명부·결정서·채점표 최종 확정',urgent:false},
+  ]},
+  {section:'4월 24일',date:'D-3',items:[
+    {id:'c25',text:'전체 인쇄 (서식류 각 20부, 제안서 작가당 10부)',urgent:false},
+    {id:'c26',text:'도판 하드보드 인쇄 (작가당 1매)',urgent:false},
+    {id:'c27',text:'심사위원 리마인드 문자 발송',urgent:false},
+  ]},
+  {section:'4월 26일 — D-1',date:'D-1',items:[
+    {id:'c28',text:'SANAA (김현수) 화상 연결 리허설',urgent:true},
+    {id:'c29',text:'사라세노 (Lars) 화상 연결 리허설',urgent:true},
+    {id:'c30',text:'회의장 장비 전체 점검 (LED·마이크·음향·인터넷)',urgent:false},
+    {id:'c31',text:'발표 PC 제안서 PDF 로컬 저장 확인',urgent:false},
+    {id:'c32',text:'타임키핑 타이머 2개 설정',urgent:false},
+    {id:'c33',text:'인쇄물 수량 확인 및 현장 반입',urgent:false},
+  ]},
+  {section:'4월 27일 — 심사 당일',date:'D-DAY',items:[
+    {id:'c34',text:'심사위원 최종 리마인드 전화 안내',urgent:false},
+    {id:'c35',text:'회의장 최종 셋업 완료 (00:00~12:00)',urgent:false},
+    {id:'c36',text:'화상 연결 최종 테스트 (개회 1시간 전)',urgent:false},
+    {id:'c37',text:'자료 배치 완료 확인',urgent:false},
+  ]},
+  {section:'심사 후',date:'4/29~',items:[
+    {id:'c38',text:'심사위원회 결과보고서 제출 → 부산시 (4/29)',urgent:false},
+    {id:'c39',text:'심사위원 사례비 지급 준비 (5월 초)',urgent:false},
+    {id:'c40',text:'참여작가 결과 개별 이메일 안내 (계약 체결 이후)',urgent:false},
+  ]},
+];
+
+const officialDocs=[
+  {date:'2026-01-23',title:'후보작가 의사타진보고 제출의 건',from:'시공테크 → 부산시',file:'[공문_시공테크]이기대예술공원 아트파빌리온 후보작가 의사타진보고 제출의 건.pdf',path:'8. 사업운영/공문 모음'},
+  {date:'2026-02-25',title:'설계변경 요청의 건',from:'시공테크 → 부산시',file:'[시공테크] 공문_이기대예술공원 아트파빌리온 설계변경 요청의 건_20260225.pdf',path:'8. 사업운영/20260213 계약변경'},
+  {date:'2026-03-20',title:'참여작가 질의에 대한 의견 제출',from:'부산시 → 시공테크',file:'(본문) 「이기대예술공원 아트파빌리온 국제지명공모」참여작가 질의에 대한 의견 제출.pdf',path:'8. 사업운영/공문 모음'},
+  {date:'2026-03-27',title:'참여작가 질의 답변사항 알림',from:'부산시 → 시공테크',file:'[본문] 참여작가 질의 답변사항 알림.pdf',path:'8. 사업운영/공문 모음'},
+  {date:'2026-04-01',title:'BF 보행약자 배려길 질의응답 회의록',from:'시공테크 (부산시 수정)',file:'보행약자배려길 질의응답 관련 회의록_20260401_부산시수정.docx',path:'8. 사업운영/공문 모음'},
+  {date:'2026-04-03',title:'참여작가 추가 질의에 대한 의견 회신',from:'부산시 → 시공테크',file:'참여작가 추가 질의에 대한 의견 회신.pdf',path:'8. 사업운영/20260401 정기회의_BF문의사상관련'},
+  {date:'2026-04-08',title:'작품심사위원회 개최 지시',from:'부산시 → 시공테크',file:'이기대예술공원 아트파빌리온 국제지명공모 작품심사위원회 개최 지시.pdf',path:'8. 사업운영/20260427 작품심사위원회'},
+];
+
+const artistMaterials={
+  ko:[{name:'1. 공모지침서.pdf',ext:'pdf'},{name:'2. 서식모음.docx',ext:'docx'},{name:'5. 별첨1. 대상지 현황.pdf',ext:'pdf'},{name:'7. 질의 응답 (03.20).pdf',ext:'pdf'},{name:'8. 이기대공원 보행약자 배려길 조성사업(2단계) - 도면.pdf',ext:'pdf'},{name:'초청장 (별도 발송)',ext:'pdf'}],
+  en:[{name:'1. Commission Guidelines.pdf',ext:'pdf'},{name:'2. Form Package.docx',ext:'docx'},{name:'5. Appendix 1. Site Status.pdf',ext:'pdf'},{name:'7. Q&A(March20).pdf',ext:'pdf'},{name:'8. Igidae Park Barrier-Free Accessible Path Construction Project (Phase 2) – Design Drawings.pdf',ext:'pdf'},{name:'Invitation Letter (separate)',ext:'pdf'}]
+};
+
+const contractDocs=[
+  {section:'에이치존 ↔ 시공테크',items:[{name:'[시공테크] 계약체결 요청안내 (에이치존-이기대예술공원).pdf',ext:'pdf',path:'시공테크&에이치존계약/0. 최종계약'},{name:'251208이기대예술공원 아트파빌리온_산출내역서(에이치존)_견적서_날인본.pdf',ext:'pdf',path:'시공테크&에이치존계약/251208견적서 최종 날인본'},{name:'260224_이기대예술공원 아트파빌리온_용역비 산출내역)_변경_(총괄+차수별)_최종.xlsx',ext:'xlsx',path:'시공테크&에이치존계약'},{name:'기성청구서_1차 (251229).pdf',ext:'pdf',path:'시공테크&에이치존계약/1. 1차 선금'},{name:'기성청구서_2차 (260223).pdf',ext:'pdf',path:'시공테크&에이치존계약/2. 2차 기성금'},{name:'[에이치존]이기대 아트파빌리온_1차수 정산 현황.xlsx',ext:'xlsx',path:'시공테크&에이치존계약/[1차수 정산]'}]},
+  {section:'BNG — 현장조사',items:[{name:'[BNG] 견적서_260106 부산 이기대 공원 현황 측량.pdf',ext:'pdf',path:'계약 및 집행문서/1. BNG/계약서류'},{name:'[BNG]이기대 아트파빌리온(현장조사 대상지 분석)_결과보고서.pdf',ext:'pdf',path:'계약 및 집행문서/1. BNG/기성금서류/최종'}]},
+  {section:'손경주 — 대상지 촬영',items:[{name:'크리에이티브 스튜디오 (손경주) 기성청구서.pdf',ext:'pdf',path:'계약 및 집행문서/4. 손경주/기성금 서류'}]},
+  {section:'이재환 — 웹 개발',items:[{name:'견적서_이재환_시공테크_수정.pdf',ext:'pdf',path:'계약 및 집행문서/5. 이재환/0. 과거 자료'},{name:'에이 스튜디오 에이 (이재환) 기성청구서.pdf',ext:'pdf',path:'계약 및 집행문서/5. 이재환/기성금 서류'}]},
+  {section:'선정작가 계약 (초안)',items:[{name:'260407 부산 아트파빌리온 작가계약서 (수정안).docx',ext:'docx',path:'계약 및 집행문서/7. 선정작가 (초안)'},{name:'1. 이기대 아트파빌리온_참여자 역할 및 산출물(초안).docx',ext:'docx',path:'계약 및 집행문서/7. 선정작가 (초안)'},{name:'260407 설계사 과업 범위 및 성과품 제출 기준 (초안).docx',ext:'docx',path:'계약 및 집행문서/8. 설계사 (초안)'}]},
+  {section:'아트플레이스',items:[{name:'아트플레이스_견적서.pdf',ext:'pdf',path:'계약 및 집행문서/9. 아트플레이스'}]},
+];
+
+let customEvents=JSON.parse(localStorage.getItem('ig_v3_custom')||'[]');
+let checkState=JSON.parse(localStorage.getItem('ig_v3_checks')||'{}');
+function saveCustom(){localStorage.setItem('ig_v3_custom',JSON.stringify(customEvents));}
+function saveChecks(){localStorage.setItem('ig_v3_checks',JSON.stringify(checkState));}
+function allEv(){return[...events,...customEvents].sort((a,b)=>a.date.localeCompare(b.date));}
+
+function fmtD(d){const p=d.split('-');return`${p[1]}.${p[2]}`;}
+function fmtM(d){const p=d.split('-');const m=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];return`${p[0]}년 ${m[parseInt(p[1])-1]}`;}
+function dext(e){return{pdf:'pdf',docx:'docx',pptx:'pptx',xlsx:'xlsx',hwp:'hwp',hwpx:'hwp'}[e?.toLowerCase()]||'';}
+
+function renderTimeline(){
+  const today=new Date().toISOString().split('T')[0];
+  const all=allEv().filter(e=>curFilter==='all'||e.type===curFilter);
+  const groups={};
+  all.forEach(e=>{const k=e.date.slice(0,7);if(!groups[k])groups[k]=[];groups[k].push(e);});
+  document.getElementById('tl-body').innerHTML=Object.keys(groups).sort().map(k=>`
+    <div class="tl-group">
+      <div class="tl-month">${fmtM(k+'-01')} <span class="tl-mc">${groups[k].length}</span></div>
+      <div class="tl-list">
+        ${groups[k].map(e=>`
+          <div class="tl-item ${e.date>=today?'future':''}" data-t="${e.type}" onclick="toggleItem(${e.id})">
+            <div class="tl-top">
+              <span class="tl-date">${fmtD(e.date)}</span>
+              <span class="bt ${e.type}">${TL[e.type]}</span>
+              ${e.date>=today?'<span style="font-size:9px;color:var(--accent);letter-spacing:1px">예정</span>':''}
+            </div>
+            <div class="tl-title">${e.title}</div>
+            ${e.note?`<div class="tl-body" id="n${e.id}">${e.note}</div>`:''}
+            ${e.docs&&e.docs.length?`<div class="tl-docs" id="d${e.id}"><span class="docs-lbl">관련 문서 (${e.docs.length})</span><div class="doc-list">${e.docs.map(d=>`<div class="doc-item"><span class="dext ${dext(d.ext)}">${d.ext}</span><div><div class="dname">${d.name}</div><div class="dpath">📁 Downloads/이기대_드라이브_통합/${BASE}${d.path}</div></div></div>`).join('')}</div></div>`:''}
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function toggleItem(id){document.getElementById('n'+id)?.classList.toggle('open');document.getElementById('d'+id)?.classList.toggle('open');}
+function filterTL(btn,f){document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');curFilter=f;renderTimeline();}
+function addEvent(){
+  const d=document.getElementById('add-date').value,t=document.getElementById('add-type').value;
+  const title=document.getElementById('add-title').value.trim(),note=document.getElementById('add-note').value.trim();
+  if(!d||!title)return;
+  customEvents.push({id:Date.now(),date:d,type:t,title,note,docs:[]});
+  saveCustom();document.getElementById('add-title').value='';document.getElementById('add-note').value='';renderTimeline();
+}
+
+function renderArtists(){
+  document.getElementById('artist-grid').innerHTML=artists.map(a=>`
+    <div class="ac ${a.urgent?'urgent':''}">
+      <div class="ac-name">${a.name}</div>
+      <div class="ac-sub">${a.en}</div>
+      <div class="ac-row"><span class="ac-label">발표 순서</span><span style="font-size:11px;color:var(--accent)">${a.order}</span></div>
+      <div class="ac-row"><span class="ac-label">참석 방식</span>${a.method==='미확인'?'<span class="badge bad">미확인</span>':a.method.includes('현장')?'<span class="badge ok">현장 참석</span>':'<span class="badge zoom">화상 참여</span>'}</div>
+      <div class="ac-row"><span class="ac-label">비자</span>${a.visa==='해당없음'?'<span class="badge ok">해당없음</span>':'<span class="badge warn">'+a.visa+'</span>'}</div>
+      <div class="ac-row"><span class="ac-label">통역</span>${a.interp==='필요'?'<span class="badge warn">필요</span>':a.interp==='미확인'?'<span class="badge bad">미확인</span>':'<span class="badge ok">불필요</span>'}</div>
+      <div class="ac-row"><span class="ac-label">연락처</span><span style="font-size:10px;color:var(--muted)">${a.contact}</span></div>
+    </div>`).join('');
+}
+
+function renderChecklist(){
+  const all=checklist.flatMap(s=>s.items);
+  const done=all.filter(i=>checkState[i.id]).length;
+  const pct=Math.round(done/all.length*100);
+  document.getElementById('cl-bar').style.width=pct+'%';
+  document.getElementById('cl-stat').textContent=`${done} / ${all.length} 완료 (${pct}%)`;
+  document.getElementById('cl-body').innerHTML=checklist.map(s=>`
+    <div class="cl-section">
+      <div class="sec-hd"><span>${s.section}</span><span class="sec-date">${s.date}</span></div>
+      ${s.items.map(i=>`
+        <div class="cl-item">
+          <div class="cl-cb ${checkState[i.id]?'checked':''}" onclick="toggleCheck('${i.id}')"></div>
+          <span class="cl-text ${checkState[i.id]?'done':''}">${i.text}</span>
+          ${i.urgent&&!checkState[i.id]?'<span class="cl-urgent">긴급</span>':''}
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function toggleCheck(id){checkState[id]=!checkState[id];saveChecks();renderChecklist();}
+
+function renderOfficial(){
+  document.getElementById('official-body').innerHTML=`
+    <div class="sec-hd"><span>부산시 공식 공문 모음</span><span class="sec-date">${officialDocs.length}건</span></div>
+    ${officialDocs.map(d=>`<div class="oc"><div class="oc-top"><div class="oc-title">${d.title}</div><span class="oc-date">${d.date}</span></div><div style="display:flex;gap:7px;align-items:center;margin-top:4px;"><span class="oc-badge">공문</span><span style="font-size:11px;color:var(--muted)">${d.from}</span></div><div class="oc-path">📁 Downloads/이기대_드라이브_통합/${BASE}${d.path}/${d.file}</div></div>`).join('')}`;
+}
+
+function renderArtistMat(){
+  const ec=e=>({pdf:'pdf',docx:'docx'}[e]||'');
+  document.getElementById('mat-body').innerHTML=`
+    <div class="mat-sec"><div class="mat-title">국문 배포 자료 — 작가 배포 자료/국문</div>${artistMaterials.ko.map(f=>`<div class="mat-file"><span class="dext ${ec(f.ext)}">${f.ext}</span><span>${f.name}</span></div>`).join('')}</div>
+    <div class="mat-sec"><div class="mat-title">영문 배포 자료 — 작가 배포 자료/영문</div>${artistMaterials.en.map(f=>`<div class="mat-file"><span class="dext ${ec(f.ext)}">${f.ext}</span><span>${f.name}</span></div>`).join('')}</div>`;
+}
+
+function renderContracts(){
+  document.getElementById('contract-body').innerHTML=contractDocs.map(s=>`
+    <div style="margin-bottom:20px;">
+      <div class="sec-hd"><span>${s.section}</span><span class="sec-date">${s.items.length}건</span></div>
+      ${s.items.map(d=>`<div class="doc-row"><span class="dext ${dext(d.ext)}">${d.ext}</span><div><div style="font-size:12px">${d.name}</div><div class="dpath">📁 Downloads/이기대_드라이브_통합/${BASE}${d.path}</div></div></div>`).join('')}
+    </div>`).join('');
+}
+
+function showTab(t){
+  const names=['timeline','artists','checklist','comms','schedule','roles','official','artist-mat','contracts'];
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',names[i]===t));
+  document.querySelectorAll('.panel').forEach(el=>el.classList.remove('active'));
+  document.getElementById('panel-'+t).classList.add('active');
+}
+
+function copyText(id,btn){
+  navigator.clipboard.writeText(document.getElementById(id)?.innerText||'').then(()=>{
+    btn.textContent='복사됨 ✓';btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='복사';btn.classList.remove('copied');},2000);
+  });
+}
+
+function updateDday(){
+  const diff=Math.ceil((new Date('2026-04-27')-new Date())/86400000);
+  document.getElementById('ddayNum').textContent=diff>0?`D-${diff}`:diff===0?'D-DAY':`D+${Math.abs(diff)}`;
+}
+
+document.getElementById('add-date').value=new Date().toISOString().split('T')[0];
+updateDday();renderTimeline();renderArtists();renderChecklist();renderOfficial();renderArtistMat();renderContracts();
+</script>
+</body>
+</html>
